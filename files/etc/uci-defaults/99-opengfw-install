@@ -1,0 +1,31 @@
+#!/bin/sh
+# Install the pinned OpenGFW package from the image overlay on first boot.
+# The APK payload is fetched and SHA256-verified by the GitHub Actions workflow.
+
+PKG="/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk"
+
+[ -s "$PKG" ] || {
+	logger -t opengfw-bootstrap "OpenGFW APK missing: $PKG"
+	exit 1
+}
+
+if ! apk info -e luci-app-opengfw >/dev/null 2>&1; then
+	if ! apk add --allow-untrusted --no-network "$PKG"; then
+		logger -t opengfw-bootstrap "OpenGFW install failed; will retry on next boot"
+		exit 1
+	fi
+fi
+
+if [ ! -x /etc/init.d/opengfw ]; then
+	logger -t opengfw-bootstrap "OpenGFW init script not found after install"
+	exit 1
+fi
+
+# Preserve the package's shipped default rules and configuration.
+uci -q set opengfw.config.enabled='1'
+uci -q commit opengfw
+/etc/init.d/opengfw enable
+
+rm -f "$PKG"
+logger -t opengfw-bootstrap "OpenGFW installed and enabled with default configuration"
+exit 0
