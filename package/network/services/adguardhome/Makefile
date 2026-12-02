@@ -43,7 +43,7 @@ define Package/adguardhome/install
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(INSTALL_DIR) $(1)/etc/AdGuardHome
 	set -eu; \
-	BIN="$$$$( "$(PKG_BUILD_DIR)" -type f -name AdGuardHome -perm -u+x -print -quit)"; \
+	BIN="$$$$(find "$(PKG_BUILD_DIR)" -type f -name AdGuardHome -perm -u+x -print -quit)"; \
 	test -n "$$$$BIN"; \
 	$(INSTALL_BIN) "$$$$BIN" $(1)/usr/bin/AdGuardHome/AdGuardHome
 	$(INSTALL_BIN) ./files/adguardhome.init $(1)/etc/init.d/adguardhome
