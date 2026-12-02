@@ -12,7 +12,7 @@ TARGET_CFLAGS +=-Werror=implicit-function-declaration
 define Package/fwxd
   SECTION:=Base system
   CATEGORY:=Base system
-  DEPENDS:=+libubox +libubus  +libuci +libpthread +libjson-c +libblobmsg-json +libuci-lua +libfwx_common +libsqlite3 +libmosquitto +libcurl +libopenssl +rpcd +PACKAGE_rpcd:rpcd-mod-iwinfo +TARGET_x86:lm-sensors
+  DEPENDS:=+libubox +libubus +libuci +libpthread +libjson-c +libblobmsg-json +libuci-lua +libfwx_common +libsqlite3 +libmosquitto-ssl +libcurl +libopenssl +rpcd +PACKAGE_rpcd:rpcd-mod-iwinfo +TARGET_x86:lm-sensors
   TITLE:=Fanchm fwx application
 endef
 
