@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=adguardhome
 PKG_VERSION:=1.0.1
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_SOURCE:=AdGuardHome_linux_arm64.tar.gz
 PKG_SOURCE_URL:=https://github.com/AdguardTeam/AdGuardHome/releases/download/v$(PKG_VERSION)/
@@ -42,10 +42,15 @@ define Package/adguardhome/install
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(INSTALL_DIR) $(1)/etc/AdGuardHome
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/AdGuardHome $(1)/usr/bin/AdGuardHome/AdGuardHome
+	set -eu; \
+	BIN="$$(find "$(PKG_BUILD_DIR)" -type f -name AdGuardHome -perm -u+x -print -quit)"; \
+	test -n "$$BIN"; \
+	$(INSTALL_BIN) "$$BIN" $(1)/usr/bin/AdGuardHome/AdGuardHome
 	$(INSTALL_BIN) ./files/adguardhome.init $(1)/etc/init.d/adguardhome
 	$(INSTALL_BIN) ./files/99-adguardhome-enable $(1)/etc/uci-defaults/99-adguardhome-enable
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/LICENSE.txt $(1)/usr/bin/AdGuardHome/LICENSE.txt
+	set -eu; \
+	LICENSE="$$(find "$(PKG_BUILD_DIR)" -type f -iname LICENSE.txt -print -quit)"; \
+	if [ -n "$$LICENSE" ]; then $(INSTALL_DATA) "$$LICENSE" $(1)/usr/bin/AdGuardHome/LICENSE.txt; fi
 endef
 
 define Package/adguardhome/postinst
