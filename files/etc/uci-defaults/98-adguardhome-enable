@@ -1,0 +1,6 @@
+#!/bin/sh
+# Enable and start AdGuard Home on first boot without changing DNS/DHCP.
+
+/etc/init.d/adguardhome enable || exit 1
+/etc/init.d/adguardhome start || exit 1
+exit 0
