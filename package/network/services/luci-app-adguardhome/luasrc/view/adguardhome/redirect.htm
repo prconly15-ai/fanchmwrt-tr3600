@@ -1,0 +1,27 @@
+<%+header%>
+<div class="cbi-section">
+	<h2><%:AdGuard Home%></h2>
+	<p><%:AdGuard Home uses its official first-run wizard. Complete all initialization and configuration there.%></p>
+	<p>
+		<label for="agh-port"><%:Web interface port%></label>
+		<input id="agh-port" type="number" min="1" max="65535" value="3000" />
+		<a id="agh-open" class="btn cbi-button cbi-button-action" href="http://127.0.0.1:3000/" target="_blank" rel="noreferrer"><%:Open AdGuard Home%></a>
+	</p>
+	<p><%:The initial setup wizard normally uses TCP port 3000. After changing the Web interface port in AdGuard Home, enter that port here.%></p>
+</div>
+<script type="text/javascript">
+(function() {
+	var port = document.getElementById("agh-port");
+	var link = document.getElementById("agh-open");
+	function updateLink() {
+		var value = parseInt(port.value, 10);
+		if (!value || value < 1 || value > 65535) return;
+		var host = window.location.hostname;
+		var authority = host.indexOf(":") >= 0 ? "[" + host + "]" : host;
+		link.href = "http://" + authority + ":" + value + "/";
+	}
+	port.addEventListener("input", updateLink);
+	updateLink();
+})();
+</script>
+<%+footer%>
