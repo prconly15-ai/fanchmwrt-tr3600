@@ -1,9 +1,9 @@
 <%+header%>
 <div class="cbi-section">
 	<h2><%:AdGuard Home%></h2>
-	<p><%:Open the AdGuard Home web console and complete its initial setup there.%></p>
-	<p><a id="agh-open" class="btn cbi-button cbi-button-action" href="http://<%=luci.http.getenv("HTTP_HOST"):match("^[^:]+")%>:3000/" target="_blank" rel="noopener"><%:Open AdGuard Home setup wizard%></a></p>
-	<p><%:If the page does not open automatically, use the button above. The default first-run wizard listens on TCP port 3000.%></p>
+	<p><%:AdGuard Home is installed with its original defaults. Complete all initialization and configuration in the AdGuard Home web wizard.%></p>
+	<p><a id="agh-open" class="btn cbi-button cbi-button-action" href="#"><%:Open AdGuard Home web console%></a></p>
+	<p><%:The first-run setup wizard normally listens on TCP port 3000. This page will redirect you there automatically.%></p>
 </div>
 <script type="text/javascript">
 (function() {
