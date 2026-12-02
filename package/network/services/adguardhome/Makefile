@@ -43,14 +43,14 @@ define Package/adguardhome/install
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(INSTALL_DIR) $(1)/etc/AdGuardHome
 	set -eu; \
-	BIN="$$("$(PKG_BUILD_DIR)" -type f -name AdGuardHome -perm -u+x -print -quit)"; \
-	test -n "$$BIN"; \
-	$(INSTALL_BIN) "$$BIN" $(1)/usr/bin/AdGuardHome/AdGuardHome
+	BIN="$$(find "$(PKG_BUILD_DIR)" -type f -name AdGuardHome -perm -u+x -print -quit)"; \
+	test -n "$$$$BIN"; \
+	$(INSTALL_BIN) "$$$$BIN" $(1)/usr/bin/AdGuardHome/AdGuardHome
 	$(INSTALL_BIN) ./files/adguardhome.init $(1)/etc/init.d/adguardhome
 	$(INSTALL_BIN) ./files/99-adguardhome-enable $(1)/etc/uci-defaults/99-adguardhome-enable
 	set -eu; \
-	LICENSE="$$("$(PKG_BUILD_DIR)" -type f -iname LICENSE.txt -print -quit)"; \
-	if [ -n "$$LICENSE" ]; then $(INSTALL_DATA) "$$LICENSE" $(1)/usr/bin/AdGuardHome/LICENSE.txt; fi
+	LICENSE="$$$$(find "$(PKG_BUILD_DIR)" -type f -iname LICENSE.txt -print -quit)"; \
+	if [ -n "$$$$LICENSE" ]; then $(INSTALL_DATA) "$$$$LICENSE" $(1)/usr/bin/AdGuardHome/LICENSE.txt; fi
 endef
 
 define Package/adguardhome/postinst
