@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - tr3600-actions
+      - tr3600-adapt-v2
 
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
       - name: Update and install required feeds
         run: |
           ./scripts/feeds update packages luci fanchmwrt
-          ./scripts/feeds install -p packages sqlite3 mosquitto curl
+          ./scripts/feeds install -p packages libsqlite3 libmosquitto-ssl libcurl
           ./scripts/feeds install -p luci luci luci-base luci-mod-admin-full luci-ssl luci-compat luci-lib-jsonc
           ./scripts/feeds install -p fanchmwrt \
             luci-app-fwx-app-center \
@@ -59,12 +59,31 @@ jobs:
       - name: Fetch and verify OpenGFW
         run: |
           mkdir -p files/usr/share/opengfw
-          # The requested public fork currently has no Release assets.
-          # Its README links to this pinned upstream v1.2.0-26 package.
+          # Use the explicitly accepted upstream v1.2.0-26 ARM64 APK.
+          # The published SHA256 is pinned below; no mutable latest URL is used.
           curl --retry 3 --retry-delay 2 -fL \
             https://github.com/ccqwertyui/luci-app-opengfw/releases/download/v1.2.0-26/luci-app-opengfw_1.2.0-26_aarch64_generic.apk \
             -o files/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk
           echo "f77e8904ad6cf6f5d58a1986e02e017d283eca0cb26cd84af4eb3951b91cd4c4  files/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk" | sha256sum -c -
+          chmod 0755 files/etc/uci-defaults/99-opengfw-install
+          sh -n files/etc/uci-defaults/99-opengfw-install
+
+      - name: Verify OpenGFW kernel queue support and native FCM selection
+        run: |
+          set -eu
+          for pkg in \
+            kmod-nfnetlink \
+            kmod-nfnetlink-queue \
+            kmod-nft-queue \
+            kmod-ipt-nfqueue \
+            kmod-nf-conntrack-netlink \
+            fwxd kmod-fwx libfwx_common \
+            luci-app-fwx-appfilter luci-app-fwx-dashboard; do
+            grep -qx "CONFIG_PACKAGE_${pkg}=y" .config || {
+              echo "Required package not selected: ${pkg}" >&2
+              exit 1
+            }
+          done
 
       - name: Download sources
         run: make -j"$(nproc)" download
