@@ -8,7 +8,7 @@ STOP=10
 
 AGH_BIN="/usr/bin/AdGuardHome/AdGuardHome"
 AGH_CONFIG="/etc/AdGuardHome.yaml"
-AGH_WORKDIR="/var/lib/AdGuardHome"
+AGH_WORKDIR="/etc/AdGuardHome"
 
 start_service() {
 	[ -x "$AGH_BIN" ] || {

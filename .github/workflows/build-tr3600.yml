@@ -98,9 +98,10 @@ jobs:
       - name: Verify AdGuard Home package in firmware root
         run: |
           set -eu
-          test -x build_dir/target-aarch64_generic_musl/root-mediatek/usr/bin/AdGuardHome/AdGuardHome
-          test -x build_dir/target-aarch64_generic_musl/root-mediatek/etc/init.d/adguardhome
-          test -f build_dir/target-aarch64_generic_musl/usr/lib/lua/luci/controller/adguardhome.lua
+          ROOT="build_dir/target-aarch64_generic_musl/root-mediatek"
+          test -x "$ROOT/usr/bin/AdGuardHome/AdGuardHome"
+          test -x "$ROOT/etc/init.d/adguardhome"
+          test -f "$ROOT/usr/lib/lua/luci/controller/adguardhome.lua"
 
       - name: Upload TR3600 firmware
         uses: actions/upload-artifact@v4

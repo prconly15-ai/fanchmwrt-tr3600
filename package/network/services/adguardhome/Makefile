@@ -41,7 +41,7 @@ define Package/adguardhome/install
 	$(INSTALL_DIR) $(1)/usr/bin/AdGuardHome
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
-	$(INSTALL_DIR) $(1)/var/lib/AdGuardHome
+	$(INSTALL_DIR) $(1)/etc/AdGuardHome
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/AdGuardHome $(1)/usr/bin/AdGuardHome/AdGuardHome
 	$(INSTALL_BIN) ./files/adguardhome.init $(1)/etc/init.d/adguardhome
 	$(INSTALL_BIN) ./files/99-adguardhome-enable $(1)/etc/uci-defaults/99-adguardhome-enable
