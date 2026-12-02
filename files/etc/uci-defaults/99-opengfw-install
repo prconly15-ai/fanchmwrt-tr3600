@@ -1,6 +1,6 @@
 #!/bin/sh
-# Install the pinned OpenGFW package from the image overlay on first boot.
-# The APK payload is fetched and SHA256-verified by the GitHub Actions workflow.
+# Install the pinned OpenGFW v1.2.0-26 APK on first boot.
+# The build workflow downloads it and verifies its published SHA256.
 
 PKG="/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk"
 
@@ -9,23 +9,23 @@ PKG="/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk"
 	exit 1
 }
 
-if ! apk info -e luci-app-opengfw >/dev/null 2>&1; then
-	if ! apk add --allow-untrusted --no-network "$PKG"; then
-		logger -t opengfw-bootstrap "OpenGFW install failed; will retry on next boot"
-		exit 1
-	fi
-fi
+command -v apk >/dev/null 2>&1 || {
+	logger -t opengfw-bootstrap "OpenWrt apk package manager is unavailable"
+	exit 1
+}
 
-if [ ! -x /etc/init.d/opengfw ]; then
-	logger -t opengfw-bootstrap "OpenGFW init script not found after install"
+# Follow the upstream installation command; keep the package's own defaults.
+if ! apk add --allow-untrusted "$PKG"; then
+	logger -t opengfw-bootstrap "OpenGFW APK installation failed; retry on next boot"
 	exit 1
 fi
 
-# Preserve the package's shipped default rules and configuration.
-uci -q set opengfw.config.enabled='1'
-uci -q commit opengfw
-/etc/init.d/opengfw enable
+if [ ! -x /etc/init.d/opengfw ]; then
+	logger -t opengfw-bootstrap "OpenGFW init script missing after APK installation"
+	exit 1
+fi
 
+/etc/init.d/opengfw enable
 rm -f "$PKG"
-logger -t opengfw-bootstrap "OpenGFW installed and enabled with default configuration"
+logger -t opengfw-bootstrap "OpenGFW v1.2.0-26 installed; default configuration retained and service enabled"
 exit 0
