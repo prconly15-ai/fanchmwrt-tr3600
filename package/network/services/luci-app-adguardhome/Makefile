@@ -14,6 +14,10 @@ define Package/luci-app-adguardhome
   PKGARCH:=all
 endef
 
+# This package only installs LuCI files; it has no upstream build system.
+define Build/Compile
+endef
+
 define Package/luci-app-adguardhome/install
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/controller
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/view/adguardhome
