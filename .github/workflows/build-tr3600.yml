@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - tr3600-adapt-v2
+      - tr3600-adapt-agh
 
 permissions:
   contents: read
