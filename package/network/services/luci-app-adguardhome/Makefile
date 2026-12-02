@@ -1,8 +1,24 @@
 include $(TOPDIR)/rules.mk
 
-LUCI_TITLE:=LuCI support for AdGuard Home
-LUCI_DEPENDS:=+adguardhome +luci-base
-LUCI_PKGARCH:=all
+PKG_NAME:=luci-app-adguardhome
+PKG_RELEASE:=1
 
-include ../../luci.mk
+include $(INCLUDE_DIR)/package.mk
 
+define Package/luci-app-adguardhome
+  SECTION:=luci
+  CATEGORY:=LuCI
+  SUBMENU:=3. Applications
+  TITLE:=LuCI support for AdGuard Home
+  DEPENDS:=+adguardhome +luci-base
+  PKGARCH:=all
+endef
+
+define Package/luci-app-adguardhome/install
+	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/controller
+	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/view/adguardhome
+	$(INSTALL_DATA) ./luasrc/controller/adguardhome.lua $(1)/usr/lib/lua/luci/controller/adguardhome.lua
+	$(INSTALL_DATA) ./luasrc/view/adguardhome/redirect.htm $(1)/usr/lib/lua/luci/view/adguardhome/redirect.htm
+endef
+
+$(eval $(call BuildPackage,luci-app-adguardhome))
