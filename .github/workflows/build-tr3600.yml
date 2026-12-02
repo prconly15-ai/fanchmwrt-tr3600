@@ -38,6 +38,8 @@ jobs:
       - name: Fetch and verify OpenGFW
         run: |
           mkdir -p files/usr/share/opengfw
+          # The requested public fork currently has no Release assets.
+          # Its README links to this pinned upstream v1.2.0-26 package.
           curl --retry 3 --retry-delay 2 -fL \
             https://github.com/ccqwertyui/luci-app-opengfw/releases/download/v1.2.0-26/luci-app-opengfw_1.2.0-26_aarch64_generic.apk \
             -o files/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk
