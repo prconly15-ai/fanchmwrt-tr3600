@@ -57,42 +57,11 @@ jobs:
           cp config/tr3600.config .config
           make defconfig
 
-      - name: Fetch and verify OpenGFW
-        run: |
-          mkdir -p files/usr/share/opengfw
-          # Use the explicitly accepted upstream v1.2.0-26 ARM64 APK.
-          # The published SHA256 is pinned below; no mutable latest URL is used.
-          curl --retry 3 --retry-delay 2 -fL \
-            https://github.com/ccqwertyui/luci-app-opengfw/releases/download/v1.2.0-26/luci-app-opengfw_1.2.0-26_aarch64_generic.apk \
-            -o files/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk
-          echo "f77e8904ad6cf6f5d58a1986e02e017d283eca0cb26cd84af4eb3951b91cd4c4  files/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk" | sha256sum -c -
-          chmod 0755 files/etc/uci-defaults/99-opengfw-install
-          sh -n files/etc/uci-defaults/99-opengfw-install
-
-      - name: Fetch and verify official AdGuard Home ARM64
-        run: |
-          set -eu
-          AGH_ARCHIVE="/tmp/AdGuardHome_linux_arm64.tar.gz"
-          mkdir -p files/usr/bin
-          curl --retry 3 --retry-delay 2 -fL \
-            https://github.com/AdguardTeam/AdGuardHome/releases/download/v1.0.1/AdGuardHome_linux_arm64.tar.gz \
-            -o "$AGH_ARCHIVE"
-          echo "65f64d207757b6335a79cae2c4de5576c61d42baefd09486dab4df8102ffd34e  $AGH_ARCHIVE" | sha256sum -c -
-          tar -tzf "$AGH_ARCHIVE" | grep -qx 'AdGuardHome/AdGuardHome'
-          tar -xzf "$AGH_ARCHIVE" -C files/usr/bin
-          test -s files/usr/bin/AdGuardHome/AdGuardHome
-          chmod 0755 files/usr/bin/AdGuardHome/AdGuardHome
-          file files/usr/bin/AdGuardHome/AdGuardHome | grep -qi 'ARM aarch64'
-          chmod 0755 files/etc/init.d/adguardhome
-          chmod 0755 files/etc/uci-defaults/98-adguardhome-enable
-          sh -n files/etc/init.d/adguardhome
-          sh -n files/etc/uci-defaults/98-adguardhome-enable
-          rm -f "$AGH_ARCHIVE"
-
-      - name: Verify OpenGFW kernel queue support and native FCM selection
+      - name: Verify OpenGFW and AdGuard Home package selection
         run: |
           set -eu
           for pkg in \
+            adguardhome luci-app-adguardhome \
             kmod-nfnetlink \
             kmod-nfnetlink-queue \
             kmod-nft-queue \
@@ -105,12 +74,33 @@ jobs:
               exit 1
             }
           done
+          test -s package/network/services/adguardhome/Makefile
+          test -s package/network/services/luci-app-adguardhome/Makefile
+          sh -n package/network/services/adguardhome/files/adguardhome.init
+          sh -n package/network/services/adguardhome/files/99-adguardhome-enable
+
+      - name: Fetch and verify OpenGFW
+        run: |
+          mkdir -p files/usr/share/opengfw
+          curl --retry 3 --retry-delay 2 -fL \
+            https://github.com/ccqwertyui/luci-app-opengfw/releases/download/v1.2.0-26/luci-app-opengfw_1.2.0-26_aarch64_generic.apk \
+            -o files/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk
+          echo "f77e8904ad6cf6f5d58a1986e02e017d283eca0cb26cd84af4eb3951b91cd4c4  files/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk" | sha256sum -c -
+          chmod 0755 files/etc/uci-defaults/99-opengfw-install
+          sh -n files/etc/uci-defaults/99-opengfw-install
 
       - name: Download sources
         run: make -j"$(nproc)" download
 
       - name: Build firmware
         run: make -j"$(nproc)" V=s
+
+      - name: Verify AdGuard Home package in firmware root
+        run: |
+          set -eu
+          test -x build_dir/target-aarch64_generic_musl/root-mediatek/usr/bin/AdGuardHome/AdGuardHome
+          test -x build_dir/target-aarch64_generic_musl/root-mediatek/etc/init.d/adguardhome
+          test -f build_dir/target-aarch64_generic_musl/usr/lib/lua/luci/controller/adguardhome.lua
 
       - name: Upload TR3600 firmware
         uses: actions/upload-artifact@v4
