@@ -1,4 +1,5 @@
 name: Build FanchmWrt TR3600
+# Re-run full TR3600 firmware build after AdGuard Home archive layout fix.
 
 on:
   workflow_dispatch:
