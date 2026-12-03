@@ -59,7 +59,11 @@ jobs:
           cp config/tr3600.config .config
           make defconfig
           grep -qx 'CONFIG_TARGET_mediatek_filogic_DEVICE_cudy_tr3600-v1=y' .config
-          if grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_openwrt_one=y
+          if grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_openwrt_one=y$' .config; then
+            echo "Wrong device selected: openwrt_one" >&2
+            exit 1
+          fi
+          echo "Verified target device: Cudy TR3600 v1"
       - name: Verify OpenGFW and AdGuard Home package selection
         run: |
           set -eu
