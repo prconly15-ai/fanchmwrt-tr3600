@@ -55,8 +55,169 @@ jobs:
 
       - name: Configure TR3600 and FanchmWrt packages
         run: |
+          set -eu
           cp config/tr3600.config .config
           make defconfig
+          grep -qx 'CONFIG_TARGET_mediatek_filogic_DEVICE_cudy_tr3600-v1=y' .config
+          if grep -q '^CONFIG_TARGET_mediatek_filogic_DEVICE_openwrt_one=y
+      - name: Verify OpenGFW and AdGuard Home package selection
+        run: |
+          set -eu
+          for pkg in \
+            adguardhome luci-app-adguardhome \
+            kmod-nfnetlink \
+            kmod-nfnetlink-queue \
+            kmod-nft-queue \
+            kmod-nf-conntrack-netlink \
+            nftables-json \
+            fwxd kmod-fwx kmod-shortcut-fe libfwx_common \
+            luci-app-fwx-app-center \
+            luci-app-fwx-appfilter \
+            luci-app-fwx-dashboard \
+            luci-app-fwx-dashboard-setting \
+            luci-app-fwx-fastnat \
+            luci-app-fwx-feature \
+            luci-app-fwx-firewall \
+            luci-app-fwx-mac-blacklist \
+            luci-app-fwx-macfilter \
+            luci-app-fwx-network \
+            luci-app-fwx-record \
+            luci-app-fwx-record-whitelist \
+            luci-app-fwx-resources \
+            luci-app-fwx-session-stat \
+            luci-app-fwx-system \
+            luci-app-fwx-traffic-stat \
+            luci-app-fwx-user \
+            luci-app-fwx-user-record \
+            luci-app-fwx-wireless; do
+            grep -qx "CONFIG_PACKAGE_${pkg}=y" .config || {
+              echo "Required package not selected: ${pkg}" >&2
+              exit 1
+            }
+          done
+          test -s package/network/services/adguardhome/Makefile
+          test -s package/network/services/luci-app-adguardhome/Makefile
+          sh -n package/network/services/adguardhome/files/adguardhome.init
+          sh -n package/network/services/adguardhome/files/99-adguardhome-enable
+          sh -n files/etc/uci-defaults/99-opengfw-install
+
+      - name: Fetch and verify OpenGFW ARM64 package
+        run: |
+          set -eu
+          mkdir -p files/usr/share/opengfw
+          curl --retry 3 --retry-delay 2 -fL \
+            https://github.com/ccqwertyui/luci-app-opengfw/releases/download/v1.2.0-26/luci-app-opengfw_1.2.0-26_aarch64_generic.apk \
+            -o files/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk
+          echo "f77e8904ad6cf6f5d58a1986e02e017d283eca0cb26cd84af4eb3951b91cd4c4  files/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk" | sha256sum -c -
+          chmod 0755 files/etc/uci-defaults/99-opengfw-install
+          sh -n files/etc/uci-defaults/99-opengfw-install
+
+      - name: Download sources
+        run: make -j"$(nproc)" download
+
+      - name: Build firmware
+        run: make -j"$(nproc)" V=s
+
+      - name: Verify AdGuard Home and OpenGFW bootstrap in firmware root
+        run: |
+          set -eu
+          ROOT="build_dir/target-aarch64_cortex-a53_musl/root-mediatek"
+          test -x "$ROOT/usr/bin/AdGuardHome/AdGuardHome"
+          test -x "$ROOT/etc/init.d/adguardhome"
+          test -f "$ROOT/usr/lib/lua/luci/controller/adguardhome.lua"
+          test -s "$ROOT/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk"
+          test -x "$ROOT/etc/uci-defaults/99-opengfw-install"
+          for module in nfnetlink nfnetlink_queue nft_queue nf_conntrack nf_conntrack_netlink; do
+            find "$ROOT/lib/modules" -type f -name "${module}.ko*" -print -quit | grep -q . || {
+              echo "Missing OpenGFW kernel module: ${module}" >&2
+              exit 1
+            }
+          done
+          for binary in nft; do
+            test -x "$ROOT/usr/sbin/$binary" || {
+              echo "Missing OpenGFW userspace command: $binary" >&2
+              exit 1
+            }
+          done
+
+      - name: Verify TR3600 image profile and packaged plugins
+        run: |
+          set -eu
+          OUT="bin/targets/mediatek/filogic"
+          test -s "$OUT/profiles.json"
+          python3 - <<'PY'
+          import json, pathlib, sys
+          out = pathlib.Path("bin/targets/mediatek/filogic")
+          data = json.loads((out / "profiles.json").read_text())
+          profiles = data.get("profiles", {})
+          profile = profiles.get("cudy_tr3600-v1")
+          if profile is None:
+              raise SystemExit("profiles.json does not contain cudy_tr3600-v1")
+          supported = profile.get("supported_devices", [])
+          if not ({"R126", "cudy,tr3600-v1"} & set(supported)):
+              raise SystemExit(f"TR3600 supported device ID missing: {supported}")
+          if profile.get("image_prefix", "").endswith("openwrt_one"):
+              raise SystemExit("Wrong OpenWrt One image profile")
+          images = list(out.glob("*cudy_tr3600-v1*sysupgrade.bin"))
+          if not images:
+              images = list(out.glob("*cudy_tr3600-v1*sysupgrade.itb"))
+          if not images or any(p.stat().st_size == 0 for p in images):
+              raise SystemExit("Missing or empty TR3600 sysupgrade image")
+          manifests = list(out.glob("*cudy_tr3600-v1.manifest"))
+          if not manifests:
+              raise SystemExit("Missing TR3600 package manifest")
+          required = {
+              "adguardhome", "luci-app-adguardhome", "fwxd", "kmod-fwx",
+              "kmod-shortcut-fe", "libfwx_common",
+              "luci-app-fwx-app-center", "luci-app-fwx-appfilter",
+              "luci-app-fwx-dashboard", "luci-app-fwx-dashboard-setting",
+              "luci-app-fwx-fastnat", "luci-app-fwx-feature",
+              "luci-app-fwx-firewall", "luci-app-fwx-mac-blacklist",
+              "luci-app-fwx-macfilter", "luci-app-fwx-network",
+              "luci-app-fwx-record", "luci-app-fwx-record-whitelist",
+              "luci-app-fwx-resources", "luci-app-fwx-session-stat",
+              "luci-app-fwx-system", "luci-app-fwx-traffic-stat",
+              "luci-app-fwx-user", "luci-app-fwx-user-record",
+              "luci-app-fwx-wireless",
+          }
+          installed = set()
+          for manifest in manifests:
+              for line in manifest.read_text(errors="replace").splitlines():
+                  if line.strip():
+                      installed.add(line.split()[0])
+          missing = sorted(required - installed)
+          if missing:
+              raise SystemExit("Missing packages in TR3600 manifest: " + ", ".join(missing))
+          print("Verified TR3600 profile, sysupgrade image and all required plugin packages")
+          print("Image(s): " + ", ".join(p.name for p in images))
+          PY
+          if find "$OUT" -maxdepth 1 -type f -name '*openwrt_one*' | grep -q .; then
+            echo "Unexpected OpenWrt One artifact found in TR3600 build output" >&2
+            exit 1
+          fi
+
+      - name: Generate firmware SHA256 checksums
+        run: |
+          set -eu
+          cd bin/targets/mediatek/filogic
+          find . -maxdepth 1 -type f \( -name '*.bin' -o -name '*.itb' \) -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          test -s SHA256SUMS
+
+      - name: Upload TR3600 firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: fanchmwrt-tr3600-${{ github.sha }}
+          path: |
+            bin/targets/mediatek/filogic/*.bin
+            bin/targets/mediatek/filogic/*.manifest
+            bin/targets/mediatek/filogic/*.json
+            bin/targets/mediatek/filogic/SHA256SUMS
+          if-no-files-found: error
+ .config; then
+            echo "Wrong device selected: openwrt_one" >&2
+            exit 1
+          fi
+          echo "Verified target device: Cudy TR3600 v1"
 
       - name: Verify OpenGFW and AdGuard Home package selection
         run: |
