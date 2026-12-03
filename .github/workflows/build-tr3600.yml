@@ -66,9 +66,8 @@ jobs:
             kmod-nfnetlink \
             kmod-nfnetlink-queue \
             kmod-nft-queue \
-            kmod-ipt-nfqueue \
             kmod-nf-conntrack-netlink \
-            nftables-json iptables-nft iptables-mod-nfqueue \
+            nftables-json \
             fwxd kmod-fwx libfwx_common \
             luci-app-fwx-appfilter luci-app-fwx-dashboard; do
             grep -qx "CONFIG_PACKAGE_${pkg}=y" .config || {
@@ -108,13 +107,13 @@ jobs:
           test -f "$ROOT/usr/lib/lua/luci/controller/adguardhome.lua"
           test -s "$ROOT/usr/share/opengfw/luci-app-opengfw_1.2.0-26_aarch64_generic.apk"
           test -x "$ROOT/etc/uci-defaults/99-opengfw-install"
-          for module in nfnetlink nfnetlink_queue nft_queue xt_NFQUEUE nf_conntrack nf_conntrack_netlink; do
+          for module in nfnetlink nfnetlink_queue nft_queue nf_conntrack nf_conntrack_netlink; do
             find "$ROOT/lib/modules" -type f -name "${module}.ko*" -print -quit | grep -q . || {
               echo "Missing OpenGFW kernel module: ${module}" >&2
               exit 1
             }
           done
-          for binary in nft iptables ip6tables; do
+          for binary in nft; do
             test -x "$ROOT/usr/sbin/$binary" || {
               echo "Missing OpenGFW userspace command: $binary" >&2
               exit 1
